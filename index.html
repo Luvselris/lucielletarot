@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title id="pageTitle">Lucielle tarot ♡</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-top: #fbf7fc;
+      --bg-mid: #fffaf9;
+      --bg-bottom: #f3f7f6;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --lavender-soft: #ae9cb7;
+      --rose-peach: #f4c4c3;
+      --peach-cream: #f2c1a3;
+      --mauve-dust: #cd96ba;
+      --bluebell: #d0d3d6;
+      --sage-mint: #77a39a;
+      --mint-cream: #ddedca;
+      --ink-deep: #525871;
+      --ink-muted: #897c93;
+      --border-blend: rgba(205, 150, 186, 0.34);
+      --accent-grad: linear-gradient(135deg, #cd96ba 0%, #ae9cb7 52%, #77a39a 100%);
+      --card-shadow: 0 12px 30px rgba(82, 88, 113, 0.11);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Quicksand', 'Mitr', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(244, 196, 195, 0.42) 0%, transparent 45%),
+        radial-gradient(circle at 88% 22%, rgba(174, 156, 183, 0.35) 0%, transparent 46%),
+        radial-gradient(circle at 75% 88%, rgba(221, 237, 202, 0.48) 0%, transparent 48%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%);
+      color: var(--ink-deep);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ลูกเล่นวงกลมสีฟุ้งๆ ลอยนุ่มๆ เข้ากับโทนสีพาสเทลผสม */
+    .blur-orbs-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .blur-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(26px);
+      animation: orbFloatBreathe 13s ease-in-out infinite alternate;
+      will-change: transform, opacity;
+    }
+
+    .mini-orb {
+      position: absolute;
+      bottom: -36px;
+      border-radius: 50%;
+      filter: blur(5px);
+      opacity: 0;
+      animation: miniOrbRise 12s linear infinite;
+      will-change: transform, opacity;
+    }
+
+    @keyframes orbFloatBreathe {
+      0% { transform: translate3d(0, 0, 0) scale(0.86); opacity: 0.55; }
+      50% { transform: translate3d(18px, -24px, 0) scale(1.14); opacity: 0.85; }
+      100% { transform: translate3d(-16px, 16px, 0) scale(0.92); opacity: 0.6; }
+    }
+
+    @keyframes miniOrbRise {
+      0% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0; }
+      18% { opacity: 0.78; }
+      55% { transform: translate3d(12px, -55vh, 0) scale(1.15); opacity: 0.72; }
+      88% { opacity: 0.45; }
+      100% { transform: translate3d(-10px, -115vh, 0) scale(0.8); opacity: 0; }
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+      z-index: 2;
+      padding-bottom: 76px;
+    }
+
+    /* แบนเนอร์บนหัวโปรไฟล์ */
+    .banner-box {
+      width: 100%;
+      height: 162px;
+      background: linear-gradient(135deg, #f4c4c3, #ae9cb7, #ddedca);
+      overflow: hidden;
+      position: relative;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .banner-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* ส่วนโปรไฟล์ (ไม่มีกรอบครอบรูปโปรไฟล์) */
+    .profile-section {
+      padding: 0 18px;
+      margin-top: -46px;
+      position: relative;
+    }
+
+    .profile-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .avatar-clean-wrap {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 8px 22px rgba(82, 88, 113, 0.18);
+      flex-shrink: 0;
+    }
+
+    .avatar-clean-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 10px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 8px 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 14px rgba(82, 88, 113, 0.08);
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-num {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink-deep);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .bio-box {
+      margin-top: 14px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .bio-username {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink-deep);
+      letter-spacing: 0.2px;
+    }
+
+    .bio-handle {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    .bio-styled-card {
+      margin-top: 11px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(244, 196, 195, 0.22) 0%, rgba(174, 156, 183, 0.16) 55%, rgba(221, 237, 202, 0.24) 100%);
+      border: 1px dashed rgba(137, 124, 147, 0.45);
+      font-size: 13.5px;
+      color: var(--ink-deep);
+      line-height: 1.75;
+      white-space: pre-line;
+      text-align: center;
+    }
+
+    .music-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      padding: 6px 14px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-blend);
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--ink-deep);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(174, 156, 183, 0.2);
+      font-weight: 600;
+    }
+
+    /* ไฮไลท์สตอรี่ 8 อัน */
+    .highlights-scroll {
+      display: flex;
+      gap: 13px;
+      padding: 16px 18px 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .highlights-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .highlight-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .highlight-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: var(--accent-grad);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 14px rgba(174, 156, 183, 0.28);
+    }
+
+    .highlight-thumb {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #ffffff;
+      background: #ffffff;
+      display: block;
+    }
+
+    .highlight-name {
+      font-size: 11px;
+      color: var(--ink-deep);
+      max-width: 72px;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    /* 4 แท็บเมนู */
+    .tabs-header {
+      display: flex;
+      border-top: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.9);
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px 0;
+      background: none;
+      border: none;
+      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-bottom: 2.5px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      color: var(--ink-deep);
+      border-bottom: 2.5px solid #cd96ba;
+      font-weight: 700;
+    }
+
+    .tab-content {
+      display: none;
+      padding: 16px;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeTab 0.25s ease;
+    }
+
+    @keyframes fadeTab {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* แท็บ 1: Home Grid */
+    .posts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .post-card {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      background: #ffffff;
+      cursor: pointer;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 12px rgba(82, 88, 113, 0.08);
+    }
+
+    .post-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s;
+    }
+
+    .post-card:active img {
+      transform: scale(0.97);
+    }
+
+    /* แท็บ 2: Review */
+    .review-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .review-form-card {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      padding: 18px 16px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .form-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink-deep);
+      margin-bottom: 12px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .star-select-box {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .star-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .star-btn svg {
+      width: 26px;
+      height: 26px;
+      fill: #e8e1ec;
+      stroke: #c4b5ce;
+      stroke-width: 1.2;
+      transition: fill 0.15s ease, stroke 0.15s ease, transform 0.15s ease;
+    }
+
+    .star-btn.active svg {
+      fill: #e89ab5;
+      stroke: #c77b98;
+      transform: scale(1.08);
+      filter: drop-shadow(0 2px 6px rgba(205, 150, 186, 0.45));
+    }
+
+    .review-input, .review-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-blend);
+      outline: none;
+      font-size: 13px;
+      background: #ffffff;
+      color: var(--ink-deep);
+      margin-bottom: 10px;
+    }
+
+    .review-input:focus, .review-textarea:focus {
+      border-color: var(--mauve-dust);
+    }
+
+    .review-submit-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 16px;
+      border: 1.5px solid #ffffff;
+      background: var(--accent-grad);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(174, 156, 183, 0.35);
+    }
+
+    .review-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .review-card {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 4px 14px rgba(82, 88, 113, 0.08);
+    }
+
+    .review-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .review-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-deep);
+    }
+
+    .review-stars-box {
+      display: flex;
+      gap: 3px;
+    }
+
+    .review-stars-box svg {
+      width: 14px;
+      height: 14px;
+      fill: #e89ab5;
+    }
+
+    .review-msg {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    /* แท็บ 3: Details */
+    .details-box {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      padding: 18px 16px;
+      line-height: 1.85;
+      font-size: 13.5px;
+      white-space: pre-line;
+      color: var(--ink-deep);
+      box-shadow: var(--card-shadow);
+    }
+
+    /* แท็บ 4: Contact */
+    .contact-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .contact-link {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      color: var(--ink-deep);
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.2s;
+    }
+
+    .contact-link:active {
+      transform: scale(0.97);
+    }
+
+    /* Story Fullscreen Viewer */
+    .story-modal {
+      position: fixed;
+      inset: 0;
+      background: #0d0c12;
+      z-index: 9999999;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .story-modal.show {
+      display: flex;
+    }
+
+    .story-bars {
+      display: flex;
+      gap: 4px;
+      padding: 12px 14px 6px;
+      z-index: 10;
+    }
+
+    .story-bar {
+      flex: 1;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .story-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: #ffffff;
+      transition: width 0.1s linear;
+    }
+
+    .story-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 14px;
+      z-index: 10;
+    }
+
+    .story-user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .story-close {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 24px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .story-body {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+    }
+
+    .story-body img {
+      max-width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .story-nav-btn {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 40%;
+      z-index: 5;
+    }
+
+    .story-nav-left { left: 0; }
+    .story-nav-right { right: 0; }
+
+    /* Post Modal */
+    .post-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 21, 34, 0.58);
+      backdrop-filter: blur(8px);
+      z-index: 999999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .post-modal.show {
+      display: flex;
+    }
+
+    .post-modal-card {
+      background: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 24px;
+      overflow: hidden;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 14px 36px rgba(82, 88, 113, 0.25);
+    }
+
+    .post-modal-card img {
+      width: 100%;
+      max-height: 380px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .post-modal-body {
+      padding: 16px;
+    }
+
+    .post-modal-caption {
+      font-size: 13px;
+      color: var(--ink-deep);
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .post-modal-close {
+      margin-top: 12px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 16px;
+      border: none;
+      background: #f3eff7;
+      color: var(--ink-deep);
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <audio id="bgMusic" loop preload="auto" playsinline src="https://file.garden/asG8Gt-rqWIpi3II/%E0%B8%A2%E0%B8%B4%E0%B9%88%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A2%E0%B9%88%E0%B8%B2%20%E0%B8%A2%E0%B8%B4%E0%B9%88%E0%B8%87%E0%B8%AB%E0%B8%A3%E0%B8%AD%E0%B8%A2%20%E0%B8%9A%E0%B9%88%E0%B8%B2%E0%B8%A7%E0%B8%A7%E0%B8%B5%20%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B9%8C%E0%B8%AA%E0%B8%A2%E0%B8%B2%E0%B8%A1%20(%E0%B9%80%E0%B8%99%E0%B8%B7%E0%B9%89%E0%B8%AD%E0%B9%80%E0%B8%9E%E0%B8%A5%E0%B8%87).mp3"></audio>
+
+  <!-- ลูกเล่นวงกลมสีฟุ้งๆ ลอยเข้ากับโทนสีพาสเทลผสม -->
+  <div class="blur-orbs-layer" id="blurOrbsLayer">
+    <div class="blur-orb" style="width:220px; height:220px; top:8%; left:-50px; background:rgba(244, 196, 195, 0.62);"></div>
+    <div class="blur-orb" style="width:240px; height:240px; top:34%; right:-60px; background:rgba(174, 156, 183, 0.52); animation-delay:-4s;"></div>
+    <div class="blur-orb" style="width:210px; height:210px; bottom:14%; left:-35px; background:rgba(221, 237, 202, 0.65); animation-delay:-8s;"></div>
+    <div class="blur-orb" style="width:190px; height:190px; bottom:4%; right:8%; background:rgba(242, 193, 163, 0.5); animation-delay:-6s;"></div>
+  </div>
+
+  <div class="wrapper">
+    <!-- 1. แบนเนอร์ -->
+    <div class="banner-box">
+      <img id="bannerImg" src="https://files.catbox.moe/io48oy.jpeg" alt="Banner">
+    </div>
+
+    <!-- 2. ส่วนโปรไฟล์ (ไม่มีกรอบ) -->
+    <div class="profile-section">
+      <div class="profile-row">
+        <div class="avatar-clean-wrap">
+          <img id="avatarImg" class="avatar-clean-img" src="https://files.catbox.moe/533mlm.jpeg" alt="Profile">
+        </div>
+        <div class="stats-row">
+          <div class="stat-item"><div class="stat-num" id="postCount">6</div><div class="stat-lbl">โพสต์</div></div>
+          <div class="stat-item"><div class="stat-num" id="highlightCount">8</div><div class="stat-lbl">ไฮไลท์</div></div>
+          <div class="stat-item"><div class="stat-num">100%</div><div class="stat-lbl">รีวิวดีเยี่ยม</div></div>
+        </div>
+      </div>
+
+      <!-- 3. ชื่อร้าน & 4. ไบโอ -->
+      <div class="bio-box">
+        <div class="bio-username" id="usernameText">Lucielle tarot</div>
+        <div class="bio-handle" id="userHandle">@703bpvtd</div>
+        <div class="bio-styled-card" id="userBio">✦ ขอบคุณที่ให้ความสนใจน้า 💕🙏🏻 ✦
+สนใจดูดวงติดต่อ @703bpvtd</div>
+
+        <div class="music-bar" onclick="toggleMusic()">
+          <span id="musicText">♪ แตะเพื่อฟังเพลง</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. ไฮไลท์ 8 อัน ชื่อ Lucielle -->
+    <div class="highlights-scroll" id="highlightsBar"></div>
+
+    <!-- 4 แท็บเมนู -->
+    <div class="tabs-header">
+      <button type="button" class="tab-btn active" id="btn-home" onclick="switchTab('home')">Home</button>
+      <button type="button" class="tab-btn" id="btn-review" onclick="switchTab('review')">Review</button>
+      <button type="button" class="tab-btn" id="btn-details" onclick="switchTab('details')">Details</button>
+      <button type="button" class="tab-btn" id="btn-contact" onclick="switchTab('contact')">Contact</button>
+    </div>
+
+    <!-- แท็บ 1: Home (6 โพสต์) -->
+    <div class="tab-content active" id="tab-home">
+      <div class="posts-grid" id="postsGrid"></div>
+    </div>
+
+    <!-- แท็บ 2: Review -->
+    <div class="tab-content" id="tab-review">
+      <div class="review-section">
+        <div class="review-form-card">
+          <div class="form-title" id="reviewHeadingText">เขียนรีวิวให้ร้านเค้าตรงนี้ได้เลยนะคะ</div>
+
+          <div class="star-select-box">
+            <button type="button" class="star-btn active" onclick="setStars(1)">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </button>
+            <button type="button" class="star-btn active" onclick="setStars(2)">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </button>
+            <button type="button" class="star-btn active" onclick="setStars(3)">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </button>
+            <button type="button" class="star-btn active" onclick="setStars(4)">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </button>
+            <button type="button" class="star-btn active" onclick="setStars(5)">
+              <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </button>
+          </div>
+
+          <input type="text" id="custName" class="review-input" placeholder="ชื่อของคุณ">
+          <textarea id="custMsg" class="review-textarea" rows="3" placeholder="เขียนข้อความรีวิวได้เลยนะคะ"></textarea>
+          <button type="button" class="review-submit-btn" id="submitReviewBtn" onclick="submitCustomerReview()">ส่งรีวิว</button>
+        </div>
+
+        <div class="review-list" id="feedbackList"></div>
+      </div>
+    </div>
+
+    <!-- แท็บ 3: Details -->
+    <div class="tab-content" id="tab-details">
+      <div class="details-box" id="detailsText"></div>
+    </div>
+
+    <!-- แท็บ 4: Contact -->
+    <div class="tab-content" id="tab-contact">
+      <div class="contact-box" id="contactLinks"></div>
+    </div>
+  </div>
+
+  <!-- Story Fullscreen Viewer -->
+  <div class="story-modal" id="storyModal">
+    <div class="story-bars" id="storyBars"></div>
+    <div class="story-header">
+      <div class="story-user">
+        <span id="storyTitleText">Lucielle</span>
+      </div>
+      <button type="button" class="story-close" onclick="closeStory()">×</button>
+    </div>
+    <div class="story-body">
+      <div class="story-nav-btn story-nav-left" onclick="prevStory()"></div>
+      <img id="storyActiveImg" src="" alt="Story Image">
+      <div class="story-nav-btn story-nav-right" onclick="nextStory()"></div>
+    </div>
+  </div>
+
+  <!-- Post Detail Modal -->
+  <div class="post-modal" id="postModal" onclick="closePostModal()">
+    <div class="post-modal-card" onclick="event.stopPropagation()">
+      <img id="postModalImg" src="" alt="Post Image">
+      <div class="post-modal-body">
+        <div class="post-modal-caption" id="postModalCaption"></div>
+        <button type="button" class="post-modal-close" onclick="closePostModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_DOC_PATH = ["lucielle_tarot_site", "config"];
+    const REVIEW_COLLECTION = "lucielle_tarot_reviews";
+    const DEFAULT_COVER = "https://files.catbox.moe/gd8n7w.jpeg";
+    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/%E0%B8%A2%E0%B8%B4%E0%B9%88%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A2%E0%B9%88%E0%B8%B2%20%E0%B8%A2%E0%B8%B4%E0%B9%88%E0%B8%87%E0%B8%AB%E0%B8%A3%E0%B8%AD%E0%B8%A2%20%E0%B8%9A%E0%B9%88%E0%B8%B2%E0%B8%A7%E0%B8%A7%E0%B8%B5%20%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B9%8C%E0%B8%AA%E0%B8%A2%E0%B8%B2%E0%B8%A1%20(%E0%B9%80%E0%B8%99%E0%B8%B7%E0%B9%89%E0%B8%AD%E0%B9%80%E0%B8%9E%E0%B8%A5%E0%B8%87).mp3";
+
+    const DEFAULT_DETAILS = `᠇༆̰͜ ให้เราเป็นอีกหนึ่งทางเลือกในการฮีลใจคุณ❤︎☥∗࿔ แม่หมอยินดีต้อนรับให้คำแนะนำทุกท่านค่ะ☺
+ใครชอบแม่หมอสายเม้าท์เชิญทางนี้ได้เลยค่า หลังดูเสร็จสามารถพูดคุยต่อได้ค้าบཫ݂
+
+╯݂̰͜ แม่หมอมีประสบการณ์มาแล้ว 4 ปี𖤓⃘࿺
+𑁭݂֯ ก่อนหน้านี้เปิดเพจร้านใน IG ค่ะ มีฐานลูกค้ารีวิวเครดิต 2,000 แต่แอคบิน แต่ยังไงลองดูภาพรีวิวเก่าได้ในไฮไลท์ได้น้า ♡ ยังไงฝากให้โอกาสแม่หมอได้บริการนะคะ
+
+✦ แม่หมอส่งคำทำนายให้เป็นข้อความเสียง ตอบชัด อธิบายละเอียด ถ่ายหน้าไพ่ให้ดูทุกเคสค่ะ
+✦ เรทดูดวงและรายละเอียดต่างๆ รบกวนทัก DM เพื่อสอบถามเรทนะคะ
+༆﹎❨บริการอื่นๆ สอบถามเพิ่มเติมได้เลยค่ะ❩
+
+𐄙ꪻ⃘﹎สนใจดูดวง please DM & line @703bpvtd∗ ͙꧂
+หากถูกชะตามีบุญสัมพันธ์กัน ขอให้มีโอกาสพยากรณ์ให้ทุกท่านค่ะ🕉`;
+
+    const DEFAULT_HIGHLIGHTS = Array.from({ length: 8 }, (_, i) => ({
+      id: `hl_${i + 1}`,
+      title: "Lucielle",
+      cover: DEFAULT_COVER,
+      images: []
+    }));
+
+    const DEFAULT_POSTS = [
+      { id: "p1", image: "https://files.catbox.moe/as0y4a.jpeg", caption: "Lucielle tarot" },
+      { id: "p2", image: "https://files.catbox.moe/yo0i7h.jpeg", caption: "Lucielle tarot" },
+      { id: "p3", image: "https://files.catbox.moe/0g0kyb.jpeg", caption: "Lucielle tarot" },
+      { id: "p4", image: "https://files.catbox.moe/ox1xoc.jpeg", caption: "Lucielle tarot" },
+      { id: "p5", image: "https://files.catbox.moe/rd32v1.jpeg", caption: "Lucielle tarot" },
+      { id: "p6", image: "https://files.catbox.moe/vd1azv.jpeg", caption: "Lucielle tarot" }
+    ];
+
+    const DEFAULT_CONTACTS = [
+      { title: "Tiktok : @merilyp_", url: "https://www.tiktok.com/@merilyp_" },
+      { title: "Line : @703bpvtd", url: "https://lin.ee/xgLgKch" }
+    ];
+
+    const DEFAULTS = {
+      siteTitle: "Lucielle tarot ♡",
+      username: "Lucielle tarot",
+      handle: "@703bpvtd",
+      bio: "✦ ขอบคุณที่ให้ความสนใจน้า 💕🙏🏻 ✦\nสนใจดูดวงติดต่อ @703bpvtd",
+      bannerImg: "https://files.catbox.moe/io48oy.jpeg",
+      profileImg: "https://files.catbox.moe/533mlm.jpeg",
+      reviewHeading: "เขียนรีวิวให้ร้านเค้าตรงนี้ได้เลยนะคะ",
+      details: DEFAULT_DETAILS,
+      contacts: DEFAULT_CONTACTS,
+      musicUrl: DEFAULT_MUSIC
+    };
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCpAGDSy1NRgmLV_g7qJrCpwOhU9MrfQyY",
+      authDomain: "benefitie.firebaseapp.com",
+      projectId: "benefitie",
+      storageBucket: "benefitie.firebasestorage.app",
+      messagingSenderId: "270365672215",
+      appId: "1:270365672215:web:230d1491091e26ce83ed52"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let currentHighlights = DEFAULT_HIGHLIGHTS.map(h => ({ ...h }));
+    let currentPosts = [...DEFAULT_POSTS];
+    let activeHighlightIdx = 0;
+    let activeStoryImgIdx = 0;
+    let storyTimer = null;
+    let selectedRating = 5;
+    let manualPaused = false;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    const music = document.getElementById("bgMusic");
+    const musicText = document.getElementById("musicText");
+
+    function syncMusicState() {
+      if (music && !music.paused) {
+        musicText.textContent = "♪ กำลังเล่นเพลง";
+      } else {
+        musicText.textContent = "♪ แตะเพื่อฟังเพลง";
+      }
+    }
+
+    music.addEventListener("play", syncMusicState);
+    music.addEventListener("pause", syncMusicState);
+
+    function startMusicOnTouch() {
+      if (manualPaused) return;
+      if (!music.getAttribute("src")) music.setAttribute("src", DEFAULT_MUSIC);
+      if (music.paused) music.play().catch(() => {});
+    }
+
+    function toggleMusic() {
+      if (!music.getAttribute("src")) music.setAttribute("src", DEFAULT_MUSIC);
+      if (music.paused) {
+        manualPaused = false;
+        music.play().catch(() => {});
+      } else {
+        manualPaused = true;
+        music.pause();
+      }
+    }
+
+    document.addEventListener("pointerdown", startMusicOnTouch, { passive: true });
+    document.addEventListener("touchstart", startMusicOnTouch, { passive: true });
+    document.addEventListener("click", startMusicOnTouch, { passive: true });
+
+    function renderHighlights(hl) {
+      const bar = document.getElementById("highlightsBar");
+      const list = Array.isArray(hl) && hl.length ? hl : DEFAULT_HIGHLIGHTS;
+      document.getElementById("highlightCount").textContent = list.length;
+
+      bar.innerHTML = list.map((item, idx) => {
+        const cover = item.cover || DEFAULT_COVER;
+        const title = item.title || "Lucielle";
+        return `
+          <div class="highlight-item" onclick="openStory(${idx})">
+            <div class="highlight-ring"><img class="highlight-thumb" src="${escapeHtml(cover)}" alt=""></div>
+            <div class="highlight-name">${escapeHtml(title)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderPosts(posts) {
+      const grid = document.getElementById("postsGrid");
+      const list = Array.isArray(posts) ? posts : DEFAULT_POSTS;
+      document.getElementById("postCount").textContent = list.length;
+
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--ink-muted); font-size:13px;">ยังไม่มีโพสต์</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map((p, i) => `
+        <div class="post-card" onclick="openPostByIndex(${i})">
+          <img src="${escapeHtml(p.image || '')}" alt="">
+        </div>
+      `).join("");
+    }
+
+    function openPostByIndex(idx) {
+      const post = currentPosts[idx];
+      if (!post) return;
+      document.getElementById("postModalImg").src = post.image || "";
+      document.getElementById("postModalCaption").textContent = post.caption || "";
+      document.getElementById("postModal").classList.add("show");
+    }
+
+    function closePostModal() {
+      document.getElementById("postModal").classList.remove("show");
+    }
+
+    function renderContacts(contacts) {
+      const box = document.getElementById("contactLinks");
+      const items = Array.isArray(contacts) && contacts.length ? contacts : DEFAULT_CONTACTS;
+      box.innerHTML = items.filter(c => c && c.url).map(c => `
+        <a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" class="contact-link">
+          <span>${escapeHtml(c.title || c.url)}</span>
+          <span style="color:#ae9cb7;">→</span>
+        </a>
+      `).join("");
+    }
+
+    async function openStory(idx) {
+      activeHighlightIdx = idx;
+      activeStoryImgIdx = 0;
+      const hl = currentHighlights[idx];
+      if (!hl) return;
+
+      let imgs = Array.isArray(hl.images) ? [...hl.images] : [];
+      if (hl.id) {
+        try {
+          const snap = await db.collection(DB_DOC_PATH[0]).doc(DB_DOC_PATH[1])
+            .collection("highlights").doc(hl.id).collection("photos")
+            .orderBy("order", "asc").get();
+          if (!snap.empty) {
+            imgs = snap.docs.map(d => d.data().url).filter(Boolean);
+          }
+        } catch (e) {}
+      }
+
+      if (!imgs.length) {
+        alert("ไฮไลท์นี้ยังไม่มีรูปภาพในสตอรี่ค่ะ");
+        return;
+      }
+
+      currentHighlights[idx].images = imgs;
+      document.getElementById("storyTitleText").textContent = hl.title || "Lucielle";
+      buildStoryBars(imgs.length);
+      showStoryImage(imgs);
+      document.getElementById("storyModal").classList.add("show");
+    }
+
+    function buildStoryBars(total) {
+      const bars = document.getElementById("storyBars");
+      bars.innerHTML = Array.from({ length: total }, (_, i) => `
+        <div class="story-bar"><div class="story-bar-fill" id="sbar-${i}"></div></div>
+      `).join("");
+    }
+
+    function showStoryImage(imgs) {
+      clearTimeout(storyTimer);
+      const imgUrl = imgs[activeStoryImgIdx];
+      document.getElementById("storyActiveImg").src = imgUrl;
+
+      imgs.forEach((_, i) => {
+        const fill = document.getElementById(`sbar-${i}`);
+        if (!fill) return;
+        if (i < activeStoryImgIdx) {
+          fill.style.width = "100%";
+        } else if (i === activeStoryImgIdx) {
+          fill.style.width = "0%";
+          setTimeout(() => { fill.style.width = "100%"; }, 50);
+        } else {
+          fill.style.width = "0%";
+        }
+      });
+
+      storyTimer = setTimeout(() => { nextStory(); }, 5000);
+    }
+
+    function nextStory() {
+      const imgs = currentHighlights[activeHighlightIdx]?.images || [];
+      if (activeStoryImgIdx < imgs.length - 1) {
+        activeStoryImgIdx++;
+        showStoryImage(imgs);
+      } else {
+        closeStory();
+      }
+    }
+
+    function prevStory() {
+      const imgs = currentHighlights[activeHighlightIdx]?.images || [];
+      if (activeStoryImgIdx > 0) {
+        activeStoryImgIdx--;
+        showStoryImage(imgs);
+      }
+    }
+
+    function closeStory() {
+      clearTimeout(storyTimer);
+      document.getElementById("storyModal").classList.remove("show");
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+      const activeBtn = document.getElementById(`btn-${tabId}`);
+      if (activeBtn) activeBtn.classList.add("active");
+      document.getElementById(`tab-${tabId}`).classList.add("active");
+    }
+
+    function setStars(val) {
+      selectedRating = val;
+      document.querySelectorAll(".star-btn").forEach((btn, idx) => {
+        if (idx < val) btn.classList.add("active");
+        else btn.classList.remove("active");
+      });
+    }
+
+    async function submitCustomerReview() {
+      const name = document.getElementById("custName").value.trim();
+      const msg = document.getElementById("custMsg").value.trim();
+      const btn = document.getElementById("submitReviewBtn");
+
+      if (!name || !msg) {
+        alert("กรุณากรอกชื่อและข้อความรีวิวด้วยนะคะ");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "กำลังส่งรีวิว...";
+      try {
+        await db.collection(REVIEW_COLLECTION).add({
+          name,
+          msg,
+          stars: selectedRating,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        document.getElementById("custName").value = "";
+        document.getElementById("custMsg").value = "";
+        setStars(5);
+        alert("ขอบคุณสำหรับรีวิวนะคะ ♡");
+      } catch (e) {
+        alert("เกิดข้อผิดพลาด ลองใหม่อีกครั้งนะคะ");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ส่งรีวิว";
+      }
+    }
+
+    db.collection(REVIEW_COLLECTION).orderBy("createdAt", "desc").onSnapshot(snap => {
+      const list = document.getElementById("feedbackList");
+      if (snap.empty) {
+        list.innerHTML = `<div style="text-align:center; color:var(--ink-muted); font-size:13px; padding:12px;">ยังไม่มีรีวิว มารีวิวเป็นคนแรกได้เลยนะคะ</div>`;
+        return;
+      }
+      list.innerHTML = snap.docs.map(doc => {
+        const d = doc.data();
+        const starCount = Number(d.stars) || 5;
+        const starsSvg = Array.from({ length: starCount }, () =>
+          `<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
+        ).join("");
+        return `
+          <div class="review-card">
+            <div class="review-head">
+              <span class="review-name">${escapeHtml(d.name)}</span>
+              <div class="review-stars-box">${starsSvg}</div>
+            </div>
+            <div class="review-msg">${escapeHtml(d.msg)}</div>
+          </div>
+        `;
+      }).join("");
+    });
+
+    function applyConfig(raw) {
+      const d = { ...DEFAULTS, ...(raw || {}) };
+      document.getElementById("pageTitle").textContent = d.siteTitle;
+      document.getElementById("usernameText").textContent = d.username;
+      document.getElementById("userHandle").textContent = d.handle;
+      document.getElementById("userBio").textContent = d.bio;
+      document.getElementById("bannerImg").src = d.bannerImg;
+      document.getElementById("avatarImg").src = d.profileImg;
+      document.getElementById("reviewHeadingText").textContent = d.reviewHeading;
+      document.getElementById("detailsText").textContent = d.details;
+
+      if (Array.isArray(d.highlights) && d.highlights.length) {
+        currentHighlights = d.highlights;
+      } else {
+        currentHighlights = DEFAULT_HIGHLIGHTS.map(h => ({ ...h }));
+      }
+      renderHighlights(currentHighlights);
+
+      if (Array.isArray(d.posts)) {
+        currentPosts = d.posts;
+      } else {
+        currentPosts = [...DEFAULT_POSTS];
+      }
+      renderPosts(currentPosts);
+
+      renderContacts(d.contacts);
+
+      if (d.musicUrl && music.getAttribute("src") !== d.musicUrl) {
+        const wasPlaying = !music.paused;
+        music.setAttribute("src", d.musicUrl);
+        music.load();
+        if (wasPlaying && !manualPaused) music.play().catch(() => {});
+      }
+    }
+
+    // สร้างวงกลมฟุ้งๆ พาสเทลลอยขึ้นช้าๆ
+    const orbColors = [
+      "rgba(244, 196, 195, 0.72)",
+      "rgba(174, 156, 183, 0.65)",
+      "rgba(221, 237, 202, 0.75)",
+      "rgba(242, 193, 163, 0.62)",
+      "rgba(205, 150, 186, 0.6)"
+    ];
+    const blurLayer = document.getElementById("blurOrbsLayer");
+    setInterval(() => {
+      const orb = document.createElement("div");
+      orb.className = "mini-orb";
+      const sz = 14 + Math.random() * 22;
+      orb.style.width = sz + "px";
+      orb.style.height = sz + "px";
+      orb.style.background = orbColors[Math.floor(Math.random() * orbColors.length)];
+      orb.style.left = (5 + Math.random() * 90) + "vw";
+      orb.style.animationDuration = (10 + Math.random() * 5) + "s";
+      blurLayer.appendChild(orb);
+      setTimeout(() => orb.remove(), 15500);
+    }, 1500);
+
+    applyConfig(DEFAULTS);
+
+    db.collection(DB_DOC_PATH[0]).doc(DB_DOC_PATH[1]).onSnapshot(doc => {
+      if (doc.exists) {
+        applyConfig(doc.data());
+      }
+    });
+  </script>
+</body>
+</html>
