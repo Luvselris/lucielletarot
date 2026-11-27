@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin Dashboard ♡ Lucielle tarot</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-top: #fbf7fc;
+      --bg-bottom: #f3f7f6;
+      --card-bg: #ffffff;
+      --lavender-soft: #ae9cb7;
+      --rose-peach: #f4c4c3;
+      --mauve-dust: #cd96ba;
+      --sage-mint: #77a39a;
+      --ink-deep: #525871;
+      --ink-muted: #897c93;
+      --border-soft: rgba(205, 150, 186, 0.35);
+      --accent-grad: linear-gradient(135deg, #cd96ba 0%, #ae9cb7 55%, #77a39a 100%);
+      --danger: #d9536f;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Quicksand', 'Mitr', sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(244, 196, 195, 0.38) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(174, 156, 183, 0.32) 0%, transparent 45%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--ink-deep);
+      min-height: 100vh;
+      padding: 20px 14px 96px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 10px 26px rgba(82, 88, 113, 0.1);
+      border: 1.5px solid var(--border-soft);
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-deep);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .field-group {
+      margin-bottom: 13px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-deep);
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .input-box, .textarea-box {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-soft);
+      outline: none;
+      font-size: 13.5px;
+      background: #ffffff;
+      color: var(--ink-deep);
+    }
+
+    .input-box:focus, .textarea-box:focus {
+      border-color: var(--mauve-dust);
+    }
+
+    .textarea-box {
+      resize: vertical;
+      min-height: 90px;
+      line-height: 1.6;
+    }
+
+    .file-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      background: #faf6fc;
+      border: 1.5px dashed var(--lavender-soft);
+      border-radius: 14px;
+      color: var(--ink-deep);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 6px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 18px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent-grad);
+      color: #ffffff;
+      margin-top: 6px;
+      box-shadow: 0 6px 16px rgba(174, 156, 183, 0.32);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--ink-deep);
+      border: 1.5px solid var(--border-soft);
+      margin-top: 10px;
+      box-shadow: none;
+    }
+
+    .btn-add {
+      background: #faf6fc;
+      color: var(--ink-deep);
+      border: 1.5px dashed var(--lavender-soft);
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 14px;
+      margin-top: 8px;
+      width: 100%;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .hl-edit-box {
+      background: #fcf9fe;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .hl-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .hl-tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-deep);
+    }
+
+    .hl-delete-btn {
+      background: #ffe9ee;
+      color: var(--danger);
+      border: 1px solid #f7c2ce;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hl-gallery {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .hl-img-wrap {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f3eff7;
+    }
+
+    .hl-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hl-img-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(217, 83, 111, 0.9);
+      color: #ffffff;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .review-del-item {
+      background: #fcf9fe;
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-msg {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #525871;
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      z-index: 999999;
+      display: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- ล็อกอิน -->
+  <div class="card" id="loginBox">
+    <div class="title">เข้าสู่ระบบแอดมิน ♡ Lucielle tarot</div>
+    <div class="field-group">
+      <label class="field-label">อีเมลแอดมิน</label>
+      <input type="email" id="loginEmail" class="input-box" placeholder="Supassorn. p54@gmill.com">
+    </div>
+    <div class="field-group">
+      <label class="field-label">รหัสผ่าน</label>
+      <input type="password" id="loginPassword" class="input-box" placeholder="กรอกรหัสผ่าน">
+    </div>
+    <button type="button" class="btn" onclick="handleLogin()">เข้าสู่ระบบ</button>
+  </div>
+
+  <!-- แดชบอร์ด -->
+  <div id="dashboardBox" class="hidden">
+
+    <!-- 1. โปรไฟล์ แบนเนอร์ ชื่อร้าน ไบโอ -->
+    <div class="card">
+      <div class="title">โปรไฟล์ แบนเนอร์ ชื่อร้าน & ไบโอ</div>
+
+      <div class="field-group">
+        <label class="field-label">ชื่อหัวเว็บ</label>
+        <input type="text" id="siteTitle" class="input-box">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">ชื่อร้าน</label>
+        <input type="text" id="username" class="input-box">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">แฮนเดิล / ช่องทางสั้น</label>
+        <input type="text" id="handle" class="input-box">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">ไบโอ</label>
+        <textarea id="bio" class="textarea-box" style="min-height:70px;"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">แบนเนอร์</label>
+        <label class="file-btn">เลือกรูปแบนเนอร์จากเครื่อง <input type="file" accept="image/*" style="display:none;" onchange="uploadDirectImage(event, 'bannerImg')"></label>
+        <input type="text" id="bannerImg" class="input-box" placeholder="หรือวางลิงก์รูป">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">รูปโปรไฟล์ (แสดงแบบไม่มีกรอบ)</label>
+        <label class="file-btn">เลือกรูปโปรไฟล์จากเครื่อง <input type="file" accept="image/*" style="display:none;" onchange="uploadDirectImage(event, 'profileImg')"></label>
+        <input type="text" id="profileImg" class="input-box" placeholder="หรือวางลิงก์รูป">
+      </div>
+    </div>
+
+    <!-- 2. ไฮไลท์ 8 อัน (ใส่รูปได้ไม่จำกัด) -->
+    <div class="card">
+      <div class="title">จัดการไฮไลท์ (ใส่รูปได้ไม่จำกัด)</div>
+      <div id="highlightsManager"></div>
+      <button type="button" class="btn-add" onclick="addNewHighlight()">+ เพิ่มไฮไลท์ใหม่</button>
+    </div>
+
+    <!-- 3. จัดการโพสต์หน้า Home (เพิ่ม แก้ไข ลบ ได้อิสระ) -->
+    <div class="card">
+      <div class="title">จัดการโพสต์หน้า Home (เพิ่ม / แก้ไข / ลบ)</div>
+      <div id="postsManager"></div>
+      <button type="button" class="btn-add" onclick="addNewPost()">+ เพิ่มโพสต์ใหม่</button>
+    </div>
+
+    <!-- 4. หัวข้อหน้ารีวิว & จัดการรีวิวลูกค้า -->
+    <div class="card">
+      <div class="title">หน้ารีวิว & รีวิวจากลูกค้า</div>
+      <div class="field-group">
+        <label class="field-label">หัวข้อหน้ารีวิว</label>
+        <input type="text" id="reviewHeading" class="input-box">
+      </div>
+      <div id="customerFeedbackManager"></div>
+    </div>
+
+    <!-- 5. หน้าดีเทล & หน้าคอนแทค -->
+    <div class="card">
+      <div class="title">หน้าดีเทล & หน้าคอนแทค</div>
+      <div class="field-group">
+        <label class="field-label">ข้อความหน้า Details</label>
+        <textarea id="detailsContent" class="textarea-box" style="min-height:170px;"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">ชื่อปุ่มคอนแทค 1</label>
+        <input type="text" id="contactTitle1" class="input-box" placeholder="Tiktok : @merilyp_">
+        <label class="field-label">ลิงก์คอนแทค 1</label>
+        <input type="text" id="contactUrl1" class="input-box" placeholder="https://www.tiktok.com/@merilyp_">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">ชื่อปุ่มคอนแทค 2</label>
+        <input type="text" id="contactTitle2" class="input-box" placeholder="Line : @703bpvtd">
+        <label class="field-label">ลิงก์คอนแทค 2</label>
+        <input type="text" id="contactUrl2" class="input-box" placeholder="https://lin.ee/xgLgKch">
+      </div>
+    </div>
+
+    <!-- 6. เพลง -->
+    <div class="card">
+      <div class="title">เพลงพื้นหลัง</div>
+      <div class="field-group">
+        <label class="field-label">ลิงก์เพลง (.mp3)</label>
+        <input type="text" id="musicUrl" class="input-box">
+      </div>
+    </div>
+
+    <!-- 7. เปลี่ยนรหัสผ่าน -->
+    <div class="card">
+      <div class="title">เปลี่ยนรหัสผ่านแอดมิน</div>
+      <div class="field-group">
+        <label class="field-label">รหัสผ่านใหม่</label>
+        <input type="password" id="newAdminPassword" class="input-box" placeholder="ปล่อยว่างหากไม่เปลี่ยน">
+      </div>
+    </div>
+
+    <button type="button" class="btn" id="saveBtn" onclick="saveAllConfig()">บันทึกการตั้งค่าทั้งหมดขึ้นระบบ</button>
+    <button type="button" class="btn btn-secondary" onclick="logout()">ออกจากระบบ</button>
+  </div>
+</div>
+
+<div class="status-msg" id="statusMsg"></div>
+
+<script>
+  const DB_DOC_PATH = ["lucielle_tarot_site", "config"];
+  const REVIEW_COLLECTION = "lucielle_tarot_reviews";
+  const DEFAULT_COVER = "https://files.catbox.moe/gd8n7w.jpeg";
+  const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/%E0%B8%A2%E0%B8%B4%E0%B9%88%E0%B8%87%E0%B9%80%E0%B8%AB%E0%B8%A2%E0%B9%88%E0%B8%B2%20%E0%B8%A2%E0%B8%B4%E0%B9%88%E0%B8%87%E0%B8%AB%E0%B8%A3%E0%B8%AD%E0%B8%A2%20%E0%B8%9A%E0%B9%88%E0%B8%B2%E0%B8%A7%E0%B8%A7%E0%B8%B5%20%E0%B8%AD%E0%B8%B2%E0%B8%A3%E0%B9%8C%E0%B8%AA%E0%B8%A2%E0%B8%B2%E0%B8%A1%20(%E0%B9%80%E0%B8%99%E0%B8%B7%E0%B9%89%E0%B8%AD%E0%B9%80%E0%B8%9E%E0%B8%A5%E0%B8%87).mp3";
+
+  const DEFAULT_DETAILS = `᠇༆̰͜ ให้เราเป็นอีกหนึ่งทางเลือกในการฮีลใจคุณ❤︎☥∗࿔ แม่หมอยินดีต้อนรับให้คำแนะนำทุกท่านค่ะ☺
+ใครชอบแม่หมอสายเม้าท์เชิญทางนี้ได้เลยค่า หลังดูเสร็จสามารถพูดคุยต่อได้ค้าบཫ݂
+
+╯݂̰͜ แม่หมอมีประสบการณ์มาแล้ว 4 ปี𖤓⃘࿺
+𑁭݂֯ ก่อนหน้านี้เปิดเพจร้านใน IG ค่ะ มีฐานลูกค้ารีวิวเครดิต 2,000 แต่แอคบิน แต่ยังไงลองดูภาพรีวิวเก่าได้ในไฮไลท์ได้น้า ♡ ยังไงฝากให้โอกาสแม่หมอได้บริการนะคะ
+
+✦ แม่หมอส่งคำทำนายให้เป็นข้อความเสียง ตอบชัด อธิบายละเอียด ถ่ายหน้าไพ่ให้ดูทุกเคสค่ะ
+✦ เรทดูดวงและรายละเอียดต่างๆ รบกวนทัก DM เพื่อสอบถามเรทนะคะ
+༆﹎❨บริการอื่นๆ สอบถามเพิ่มเติมได้เลยค่ะ❩
+
+𐄙ꪻ⃘﹎สนใจดูดวง please DM & line @703bpvtd∗ ͙꧂
+หากถูกชะตามีบุญสัมพันธ์กัน ขอให้มีโอกาสพยากรณ์ให้ทุกท่านค่ะ🕉`;
+
+  const DEFAULT_HIGHLIGHTS = Array.from({ length: 8 }, (_, i) => ({
+    id: `hl_${i + 1}`,
+    title: "Lucielle",
+    cover: DEFAULT_COVER,
+    images: []
+  }));
+
+  const DEFAULT_POSTS = [
+    { id: "p1", image: "https://files.catbox.moe/as0y4a.jpeg", caption: "Lucielle tarot" },
+    { id: "p2", image: "https://files.catbox.moe/yo0i7h.jpeg", caption: "Lucielle tarot" },
+    { id: "p3", image: "https://files.catbox.moe/0g0kyb.jpeg", caption: "Lucielle tarot" },
+    { id: "p4", image: "https://files.catbox.moe/ox1xoc.jpeg", caption: "Lucielle tarot" },
+    { id: "p5", image: "https://files.catbox.moe/rd32v1.jpeg", caption: "Lucielle tarot" },
+    { id: "p6", image: "https://files.catbox.moe/vd1azv.jpeg", caption: "Lucielle tarot" }
+  ];
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCpAGDSy1NRgmLV_g7qJrCpwOhU9MrfQyY",
+    authDomain: "benefitie.firebaseapp.com",
+    projectId: "benefitie",
+    storageBucket: "benefitie.firebasestorage.app",
+    messagingSenderId: "270365672215",
+    appId: "1:270365672215:web:230d1491091e26ce83ed52"
+  };
+
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  let currentAdminEmail = "Supassorn. p54@gmill.com";
+  let currentAdminPass = "hHuep_ty65&-ZwTx7.9";
+  let highlightsData = DEFAULT_HIGHLIGHTS.map(h => ({ ...h }));
+  let postsData = [...DEFAULT_POSTS];
+
+  db.collection(DB_DOC_PATH[0]).doc(DB_DOC_PATH[1]).get().then(doc => {
+    if (doc.exists) {
+      const d = doc.data();
+      if (d.adminEmail) currentAdminEmail = d.adminEmail;
+      if (d.adminPass) currentAdminPass = d.adminPass;
+    }
+  }).catch(() => {});
+
+  function escapeAttr(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showStatus(text, isError = false) {
+    const el = document.getElementById("statusMsg");
+    el.textContent = text;
+    el.style.background = isError ? "#d9536f" : "#525871";
+    el.style.display = "block";
+    setTimeout(() => { el.style.display = "none"; }, 3000);
+  }
+
+  function handleLogin() {
+    const e = document.getElementById("loginEmail").value.trim();
+    const p = document.getElementById("loginPassword").value.trim();
+    if (e.toLowerCase() === currentAdminEmail.toLowerCase() && p === currentAdminPass) {
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("dashboardBox").classList.remove("hidden");
+      loadData();
+      listenCustomerFeedbacks();
+    } else {
+      alert("อีเมลหรือรหัสผ่านไม่ถูกต้องค่ะ");
+    }
+  }
+
+  function compressImage(file, maxDimension = 760, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let width = img.naturalWidth || img.width;
+          let height = img.naturalHeight || img.height;
+          if (width > maxDimension || height > maxDimension) {
+            if (width > height) {
+              height = Math.max(1, Math.round((height * maxDimension) / width));
+              width = maxDimension;
+            } else {
+              width = Math.max(1, Math.round((width * maxDimension) / height));
+              height = maxDimension;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+          resolve(mime === "image/png" ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadDirectImage(event, targetInputId) {
+    const file = event.target.files[0];
+    if (!file) return;
+    showStatus("กำลังเตรียมรูปภาพ...");
+    try {
+      const base64 = await compressImage(file, 760, 0.78);
+      document.getElementById(targetInputId).value = base64;
+      showStatus("เลือกรูปเรียบร้อย (กดบันทึกเพื่ออัปเดต)");
+    } catch (err) {
+      showStatus("โหลดรูปไม่สำเร็จ", true);
+    }
+    event.target.value = "";
+  }
+
+  async function loadData() {
+    showStatus("กำลังโหลดข้อมูล...");
+    try {
+      const doc = await db.collection(DB_DOC_PATH[0]).doc(DB_DOC_PATH[1]).get();
+      const d = doc.exists ? doc.data() : {};
+
+      document.getElementById("siteTitle").value = d.siteTitle || "Lucielle tarot ♡";
+      document.getElementById("username").value = d.username || "Lucielle tarot";
+      document.getElementById("handle").value = d.handle || "@703bpvtd";
+      document.getElementById("bio").value = d.bio || "✦ ขอบคุณที่ให้ความสนใจน้า 💕🙏🏻 ✦\nสนใจดูดวงติดต่อ @703bpvtd";
+      document.getElementById("bannerImg").value = d.bannerImg || "https://files.catbox.moe/io48oy.jpeg";
+      document.getElementById("profileImg").value = d.profileImg || "https://files.catbox.moe/533mlm.jpeg";
+      document.getElementById("reviewHeading").value = d.reviewHeading || "เขียนรีวิวให้ร้านเค้าตรงนี้ได้เลยนะคะ";
+      document.getElementById("detailsContent").value = d.details || DEFAULT_DETAILS;
+
+      const c1 = (d.contacts && d.contacts[0]) || { title: "Tiktok : @merilyp_", url: "https://www.tiktok.com/@merilyp_" };
+      const c2 = (d.contacts && d.contacts[1]) || { title: "Line : @703bpvtd", url: "https://lin.ee/xgLgKch" };
+      document.getElementById("contactTitle1").value = c1.title || "";
+      document.getElementById("contactUrl1").value = c1.url || "";
+      document.getElementById("contactTitle2").value = c2.title || "";
+      document.getElementById("contactUrl2").value = c2.url || "";
+
+      document.getElementById("musicUrl").value = d.musicUrl || DEFAULT_MUSIC;
+
+      if (Array.isArray(d.highlights) && d.highlights.length) {
+        highlightsData = d.highlights.map((h, i) => ({
+          id: h.id || `hl_${i + 1}_${Date.now()}`,
+          title: h.title || "Lucielle",
+          cover: h.cover || DEFAULT_COVER,
+          images: Array.isArray(h.images) ? h.images : []
+        }));
+      } else {
+        highlightsData = DEFAULT_HIGHLIGHTS.map(h => ({ ...h }));
+      }
+
+      // ดึงรูปจาก subcollection ของแต่ละไฮไลท์ เพื่อให้ใส่รูปได้ไม่จำกัด
+      for (let i = 0; i < highlightsData.length; i++) {
+        const hl = highlightsData[i];
+        try {
+          const snap = await db.collection(DB_DOC_PATH[0]).doc(DB_DOC_PATH[1])
+            .collection("highlights").doc(hl.id).collection("photos")
+            .orderBy("order", "asc").get();
+          if (!snap.empty) {
+            hl.images = snap.docs.map(p => p.data().url).filter(Boolean);
+          }
+        } catch (err) {}
+      }
+      renderHighlightManagers();
+
+      if (Array.isArray(d.posts) && d.posts.length) {
+        postsData = d.posts.map((p, i) => ({
+          id: p.id || `p_${i + 1}`,
+          image: p.image || "",
+          caption: p.caption || ""
+        }));
+      } else {
+        postsData = [...DEFAULT_POSTS];
+      }
+      renderPostsManager();
+
+      showStatus("โหลดข้อมูลสำเร็จ");
+    } catch (err) {
+      showStatus("โหลดข้อมูลไม่สำเร็จ: " + err.message, true);
+    }
+  }
+
+  function renderHighlightManagers() {
+    const box = document.getElementById("highlightsManager");
+    box.innerHTML = "";
+    highlightsData.forEach((hl, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "hl-edit-box";
+      const imgList = Array.isArray(hl.images) ? hl.images : [];
+      wrap.innerHTML = `
+        <div class="hl-header-bar">
+          <span class="hl-tag">ไฮไลท์ที่ ${idx + 1}</span>
+          <button type="button" class="hl-delete-btn" onclick="deleteEntireHighlight(${idx})">ลบไฮไลท์นี้</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label">ชื่อไฮไลท์</label>
+          <input type="text" class="input-box" value="${escapeAttr(hl.title || 'Lucielle')}" oninput="highlightsData[${idx}].title = this.value">
+        </div>
+        <div class="field-group">
+          <label class="field-label">รูปปกไฮไลท์</label>
+          <label class="file-btn">เลือกรูปปกจากเครื่อง <input type="file" accept="image/*" style="display:none;" onchange="uploadHighlightCover(event, ${idx})"></label>
+          <input type="text" class="input-box" id="hl-cover-${idx}" value="${escapeAttr(hl.cover || DEFAULT_COVER)}" oninput="highlightsData[${idx}].cover = this.value">
+        </div>
+        <label class="file-btn">
+          + เพิ่มรูปเข้าไฮไลท์นี้ (ไม่จำกัดจำนวนรูป)
+          <input type="file" accept="image/*" multiple style="display:none;" onchange="uploadStoryImages(event, ${idx})">
+        </label>
+        <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">มีทั้งหมด ${imgList.length} รูป (ไม่จำกัด)</div>
+        <div class="hl-gallery" id="hl-gal-${idx}"></div>
+      `;
+      box.appendChild(wrap);
+
+      const gal = wrap.querySelector(`#hl-gal-${idx}`);
+      imgList.forEach((imgUrl, imgIdx) => {
+        const item = document.createElement("div");
+        item.className = "hl-img-wrap";
+        item.innerHTML = `
+          <img src="${escapeAttr(imgUrl)}" alt="">
+          <button type="button" class="hl-img-del" onclick="removeStoryImage(${idx}, ${imgIdx})">×</button>
+        `;
+        gal.appendChild(item);
+      });
+    });
+  }
+
+  async function uploadHighlightCover(event, hlIdx) {
+    const file = event.target.files[0];
+    if (!file) return;
+    showStatus("กำลังเตรียมรูปปก...");
+    try {
+      const base64 = await compressImage(file, 500, 0.78);
+      highlightsData[hlIdx].cover = base64;
+      document.getElementById(`hl-cover-${hlIdx}`).value = base64;
+      showStatus("อัปเดตรูปปกเรียบร้อย");
+    } catch (e) {
+      showStatus("โหลดรูปปกไม่สำเร็จ", true);
+    }
+    event.target.value = "";
+  }
+
+  function deleteEntireHighlight(index) {
+    if (confirm(`ต้องการลบไฮไลท์ "${highlightsData[index].title || 'Lucielle'}" อันที่ ${index + 1} ใช่ไหมคะ?`)) {
+      highlightsData.splice(index, 1);
+      renderHighlightManagers();
+    }
+  }
+
+  function addNewHighlight() {
+    highlightsData.push({
+      id: `hl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: "Lucielle",
+      cover: DEFAULT_COVER,
+      images: []
+    });
+    renderHighlightManagers();
+  }
+
+  // เพิ่มรูปได้แบบไม่จำกัดจำนวน
+  async function uploadStoryImages(event, hlIndex) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    if (!Array.isArray(highlightsData[hlIndex].images)) highlightsData[hlIndex].images = [];
+
+    showStatus(`กำลังเพิ่ม ${files.length} รูป...`);
+    for (const file of files) {
+      try {
+        const base64 = await compressImage(file, 720, 0.76);
+        highlightsData[hlIndex].images.push(base64);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    renderHighlightManagers();
+    showStatus("เพิ่มรูปเรียบร้อยแล้ว (กดบันทึกเพื่อเผยแพร่)");
+    event.target.value = "";
+  }
+
+  function removeStoryImage(hlIndex, imgIndex) {
+    highlightsData[hlIndex].images.splice(imgIndex, 1);
+    renderHighlightManagers();
+  }
+
+  // จัดการโพสต์หน้า Home: เพิ่ม แก้ไข ลบ ได้อิสระ
+  function renderPostsManager() {
+    const box = document.getElementById("postsManager");
+    box.innerHTML = "";
+    postsData.forEach((p, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "hl-edit-box";
+      wrap.innerHTML = `
+        <div class="hl-header-bar">
+          <span class="hl-tag">โพสต์ที่ ${idx + 1}</span>
+          <button type="button" class="hl-delete-btn" onclick="deletePostItem(${idx})">ลบโพสต์</button>
+        </div>
+        <label class="file-btn">เลือกรูปโพสต์จากเครื่อง <input type="file" accept="image/*" style="display:none;" onchange="uploadDirectPost(event, ${idx})"></label>
+        <input type="text" class="input-box" id="post-img-${idx}" value="${escapeAttr(p.image || '')}" placeholder="ลิงก์รูปโพสต์" oninput="postsData[${idx}].image = this.value" style="margin-bottom:6px;">
+        <input type="text" class="input-box" value="${escapeAttr(p.caption || '')}" placeholder="แคปชันโพสต์" oninput="postsData[${idx}].caption = this.value" style="margin-bottom:0;">
+      `;
+      box.appendChild(wrap);
+    });
+  }
+
+  function addNewPost() {
+    postsData.push({
+      id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      image: "",
+      caption: ""
+    });
+    renderPostsManager();
+  }
+
+  function deletePostItem(idx) {
+    if (confirm(`ต้องการลบโพสต์ที่ ${idx + 1} ใช่ไหมคะ?`)) {
+      postsData.splice(idx, 1);
+      renderPostsManager();
+    }
+  }
+
+  async function uploadDirectPost(event, postIdx) {
+    const file = event.target.files[0];
+    if (!file) return;
+    showStatus("กำลังเตรียมรูปโพสต์...");
+    try {
+      const base64 = await compressImage(file, 760, 0.78);
+      postsData[postIdx].image = base64;
+      document.getElementById(`post-img-${postIdx}`).value = base64;
+      showStatus("ใส่รูปโพสต์เรียบร้อย");
+    } catch (err) {
+      showStatus("แปลงรูปไม่สำเร็จ", true);
+    }
+    event.target.value = "";
+  }
+
+  function listenCustomerFeedbacks() {
+    db.collection(REVIEW_COLLECTION).orderBy("createdAt", "desc").onSnapshot(snap => {
+      const box = document.getElementById("customerFeedbackManager");
+      if (snap.empty) {
+        box.innerHTML = `<div style="text-align:center; color:var(--ink-muted); font-size:13px; padding:10px;">ยังไม่มีรีวิวส่งเข้ามา</div>`;
+        return;
+      }
+      box.innerHTML = snap.docs.map(doc => {
+        const d = doc.data();
+        const stars = "★".repeat(Number(d.stars) || 5);
+        return `
+          <div class="review-del-item">
+            <div>
+              <div style="font-weight:700; font-size:13px;">${escapeAttr(d.name)} (${stars})</div>
+              <div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">${escapeAttr(d.msg)}</div>
+            </div>
+            <button type="button" class="hl-delete-btn" onclick="deleteCustomerFeedback('${doc.id}')">ลบ</button>
+          </div>
+        `;
+      }).join("");
+    });
+  }
+
+  async function deleteCustomerFeedback(docId) {
+    if (confirm("ต้องการลบรีวิวนี้ใช่ไหมคะ?")) {
+      await db.collection(REVIEW_COLLECTION).doc(docId).delete();
+      showStatus("ลบรีวิวเรียบร้อย");
+    }
+  }
+
+  // บันทึกรูปไฮไลท์แบบไม่จำกัดจำนวนลง subcollection และเก็บเมตาไว้ในเอกสารหลัก
+  async function syncUnlimitedHighlightPhotos() {
+    const configRef = db.collection(DB_DOC_PATH[0]).doc(DB_DOC_PATH[1]);
+    const metaList = [];
+
+    for (let i = 0; i < highlightsData.length; i++) {
+      const hl = highlightsData[i];
+      const hlId = hl.id || `hl_${i + 1}`;
+      const imgs = Array.isArray(hl.images) ? hl.images : [];
+      const photosRef = configRef.collection("highlights").doc(hlId).collection("photos");
+
+      const existingSnap = await photosRef.get();
+      const batchDelete = db.batch();
+      existingSnap.docs.forEach(doc => batchDelete.delete(doc.ref));
+      if (!existingSnap.empty) await batchDelete.commit();
+
+      for (let pIdx = 0; pIdx < imgs.length; pIdx++) {
+        await photosRef.doc(`photo_${String(pIdx + 1).padStart(4, "0")}`).set({
+          order: pIdx,
+          url: imgs[pIdx]
+        });
+      }
+
+      metaList.push({
+        id: hlId,
+        title: (hl.title || "Lucielle").trim() || "Lucielle",
+        cover: (hl.cover || DEFAULT_COVER).trim() || DEFAULT_COVER,
+        images: imgs.length <= 4 ? imgs : []
+      });
+    }
+
+    return metaList;
+  }
+
+  async function saveAllConfig() {
+    const btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "กำลังบันทึกข้อมูล...";
+    showStatus("กำลังอัปเดตข้อมูลขึ้นระบบ...");
+
+    try {
+      const metaHighlights = await syncUnlimitedHighlightPhotos();
+
+      const payload = {
+        siteTitle: document.getElementById("siteTitle").value.trim() || "Lucielle tarot ♡",
+        username: document.getElementById("username").value.trim() || "Lucielle tarot",
+        handle: document.getElementById("handle").value.trim() || "@703bpvtd",
+        bio: document.getElementById("bio").value,
+        bannerImg: document.getElementById("bannerImg").value.trim() || "https://files.catbox.moe/io48oy.jpeg",
+        profileImg: document.getElementById("profileImg").value.trim() || "https://files.catbox.moe/533mlm.jpeg",
+        reviewHeading: document.getElementById("reviewHeading").value.trim() || "เขียนรีวิวให้ร้านเค้าตรงนี้ได้เลยนะคะ",
+        details: document.getElementById("detailsContent").value,
+        highlights: metaHighlights,
+        posts: postsData.filter(p => (p.image && p.image.trim()) || (p.caption && p.caption.trim())),
+        contacts: [
+          {
+            title: document.getElementById("contactTitle1").value.trim() || "Tiktok : @merilyp_",
+            url: document.getElementById("contactUrl1").value.trim() || "https://www.tiktok.com/@merilyp_"
+          },
+          {
+            title: document.getElementById("contactTitle2").value.trim() || "Line : @703bpvtd",
+            url: document.getElementById("contactUrl2").value.trim() || "https://lin.ee/xgLgKch"
+          }
+        ],
+        musicUrl: document.getElementById("musicUrl").value.trim() || DEFAULT_MUSIC,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      const newPass = document.getElementById("newAdminPassword").value.trim();
+      if (newPass) {
+        payload.adminPass = newPass;
+        currentAdminPass = newPass;
+      }
+
+      await db.collection(DB_DOC_PATH[0]).doc(DB_DOC_PATH[1]).set(payload, { merge: true });
+      document.getElementById("newAdminPassword").value = "";
+      showStatus("บันทึกข้อมูลทั้งหมดเรียบร้อยแล้วค่ะ ♡");
+      alert("บันทึกข้อมูลสำเร็จแล้ว หน้าเว็บหลักอัปเดตตามที่แก้ไขทันทีค่ะ ♡");
+    } catch (err) {
+      showStatus("บันทึกไม่สำเร็จ: " + err.message, true);
+      alert("เกิดข้อผิดพลาดในการบันทึก: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "บันทึกการตั้งค่าทั้งหมดขึ้นระบบ";
+    }
+  }
+
+  function logout() {
+    document.getElementById("dashboardBox").classList.add("hidden");
+    document.getElementById("loginBox").classList.remove("hidden");
+  }
+</script>
+</body>
+</html>
